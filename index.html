@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة X-O مع العقوبات العشوائية</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            padding: 15px;
+        }
+        
+        .container {
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #f9d71c;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-size: 1.8rem;
+        }
+        
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .player-info {
+            text-align: center;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .current-player {
+            font-weight: bold;
+            color: #4caf50;
+            font-size: 1.1rem;
+            margin: 5px 0;
+            text-align: center;
+            width: 100%;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .cell {
+            aspect-ratio: 1;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 10px;
+            font-size: 2rem;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .cell:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .cell.x {
+            color: #4caf50;
+        }
+        
+        .cell.o {
+            color: #2196f3;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background-color: #f9d71c;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        button:hover {
+            background-color: #fff;
+            transform: translateY(-3px);
+        }
+        
+        .punishment-section {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            text-align: center;
+            display: none;
+        }
+        
+        .punishment-title {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #f9d71c;
+        }
+        
+        .punishment-text {
+            font-size: 1rem;
+            line-height: 1.5;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .loser-name {
+            font-weight: bold;
+            color: #ff5252;
+            font-size: 1.2rem;
+        }
+        
+        footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+        
+        .first-move-message {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 1rem;
+            color: #f9d71c;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .cell {
+                font-size: 1.8rem;
+            }
+            
+            button {
+                padding: 8px 15px;
+                font-size: 0.8rem;
+            }
+            
+            .punishment-text {
+                font-size: 0.9rem;
+            }
+        }
+        
+        @media (min-width: 768px) {
+            .container {
+                max-width: 600px;
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .cell {
+                font-size: 2.5rem;
+            }
+            
+            button {
+                padding: 12px 24px;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>لعبة X-O مع العقوبات العشوائية</h1>
+        
+        <div class="game-info">
+            <div class="player-info">
+                <div>اللاعب 1</div>
+                <div id="player1-symbol">?</div>
+            </div>
+            <div class="current-player" id="current-turn">انقر على أي مربع لبدء اللعبة</div>
+            <div class="player-info">
+                <div>اللاعب 2</div>
+                <div id="player2-symbol">?</div>
+            </div>
+        </div>
+        
+        <div class="first-move-message" id="first-move-message">
+            سيتم تحديد رمزك (X أو O) بشكل عشوائي عند الضغط على المربع الأول
+        </div>
+        
+        <div class="game-board" id="game-board">
+            <button class="cell" data-index="0"></button>
+            <button class="cell" data-index="1"></button>
+            <button class="cell" data-index="2"></button>
+            <button class="cell" data-index="3"></button>
+            <button class="cell" data-index="4"></button>
+            <button class="cell" data-index="5"></button>
+            <button class="cell" data-index="6"></button>
+            <button class="cell" data-index="7"></button>
+            <button class="cell" data-index="8"></button>
+        </div>
+        
+        <div class="controls">
+            <button id="reset-btn">إعادة اللعبة</button>
+            <button id="change-names-btn">تغيير الأسماء</button>
+        </div>
+        
+        <div class="punishment-section" id="punishment-section">
+            <div class="punishment-title">عقوبة الخاسر</div>
+            <div class="punishment-text" id="punishment-text"></div>
+            <div>الخاسر: <span class="loser-name" id="loser-name"></span></div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>تم تطويره بواسطة بوت العقوبات العشوائية</p>
+    </footer>
+
+    <script>
+        // Game variables
+        let currentPlayer = '';
+        let player1Symbol = '';
+        let player2Symbol = '';
+        let gameBoard = ['', '', '', '', '', '', '', '', ''];
+        let gameActive = true;
+        let firstMoveMade = false;
+        let player1Name = 'اللاعب 1';
+        let player2Name = 'اللاعب 2';
+        
+        // Punishments array
+        const punishments = [
+            "رن على أمك احكيلها بحبك كثير يما وسامحيني على أي عصبية عصبتها قبلك",
+            "رن على أخوك احكيله اسمع وافصل الخط",
+            "قوم مشط شعرك وارجع فوراً",
+            "اضرب حالك كف قوي قوي",
+            "اضرب حالك كف وسط",
+            "رن على خالك احكيله بحبك خال يلا سلامات",
+            "قل بصوت عالي: أنا الخاسر في هذه اللعبة",
+            "اقفز 10 قفزات وأنت تبتسم",
+            "اذهب واغسل وجهك بالماء البارد",
+            "اضغط على بطنك وقل: آآآآآه",
+            "قل بصوت عالي: أنا الضعيف في هذه اللعبة",
+            "اذهب واشرب كوب ماء دافئ",
+            "قم بعمل 10 ضغطات بطن",
+            "قل بصوت عالي: سامحوني على إزعاجي",
+            "اذهب واغسل يديك بالصابون ثلاث مرات"
+        ];
+        
+        // DOM elements
+        const cells = document.querySelectorAll('.cell');
+        const currentTurnElement = document.getElementById('current-turn');
+        const resetButton = document.getElementById('reset-btn');
+        const changeNamesButton = document.getElementById('change-names-btn');
+        const punishmentSection = document.getElementById('punishment-section');
+        const punishmentText = document.getElementById('punishment-text');
+        const loserNameElement = document.getElementById('loser-name');
+        const player1SymbolElement = document.getElementById('player1-symbol');
+        const player2SymbolElement = document.getElementById('player2-symbol');
+        const firstMoveMessage = document.getElementById('first-move-message');
+        
+        // Winning combinations
+        const winningCombinations = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
+            [0, 4, 8], [2, 4, 6]             // diagonals
+        ];
+        
+        // Initialize game
+        function initGame() {
+            cells.forEach(cell => {
+                cell.addEventListener('click', handleCellClick);
+            });
+            
+            resetButton.addEventListener('click', resetGame);
+            changeNamesButton.addEventListener('click', changePlayerNames);
+            
+            updatePlayerSymbols();
+        }
+        
+        // Handle cell click
+        function handleCellClick(event) {
+            const cell = event.target;
+            const index = parseInt(cell.getAttribute('data-index'));
+            
+            if (gameBoard[index] !== '' || !gameActive) {
+                return;
+            }
+            
+            // First move logic
+            if (!firstMoveMade) {
+                // Randomly assign X or O to the first player
+                const symbols = ['X', 'O'];
+                const randomIndex = Math.floor(Math.random() * 2);
+                player1Symbol = symbols[randomIndex];
+                player2Symbol = symbols[1 - randomIndex];
+                
+                currentPlayer = player1Symbol;
+                firstMoveMade = true;
+                
+                // Hide the first move message
+                firstMoveMessage.style.display = 'none';
+                
+                // Update player symbols display
+                updatePlayerSymbols();
+            }
+            
+            gameBoard[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase());
+            
+            checkResult();
+        }
+        
+        // Update player symbols display
+        function updatePlayerSymbols() {
+            player1SymbolElement.textContent = player1Symbol || '?';
+            player2SymbolElement.textContent = player2Symbol || '?';
+            
+            if (player1Symbol) {
+                player1SymbolElement.classList.add(player1Symbol.toLowerCase());
+            }
+            if (player2Symbol) {
+                player2SymbolElement.classList.add(player2Symbol.toLowerCase());
+            }
+        }
+        
+        // Check game result
+        function checkResult() {
+            let roundWon = false;
+            
+            for (let i = 0; i < winningCombinations.length; i++) {
+                const [a, b, c] = winningCombinations[i];
+                if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                    roundWon = true;
+                    break;
+                }
+            }
+            
+            if (roundWon) {
+                const winner = currentPlayer;
+                const loser = winner === player1Symbol ? player2Symbol : player1Symbol;
+                announceResult(loser);
+                gameActive = false;
+                return;
+            }
+            
+            if (!gameBoard.includes('')) {
+                // Draw - randomly choose a loser
+                const loser = Math.random() < 0.5 ? player1Symbol : player2Symbol;
+                announceResult(loser);
+                gameActive = false;
+                return;
+            }
+            
+            // Switch player
+            currentPlayer = currentPlayer === player1Symbol ? player2Symbol : player1Symbol;
+            const currentPlayerName = currentPlayer === player1Symbol ? player1Name : player2Name;
+            currentTurnElement.textContent = `دور ${currentPlayerName} (${currentPlayer})`;
+        }
+        
+        // Announce result and show punishment
+        function announceResult(loserSymbol) {
+            const loserName = loserSymbol === player1Symbol ? player1Name : player2Name;
+            const randomPunishment = punishments[Math.floor(Math.random() * punishments.length)];
+            
+            punishmentText.textContent = randomPunishment;
+            loserNameElement.textContent = loserName;
+            punishmentSection.style.display = 'block';
+            
+            currentTurnElement.textContent = `انتهت اللعبة! الخاسر هو ${loserName}`;
+        }
+        
+        // Reset game
+        function resetGame() {
+            currentPlayer = '';
+            player1Symbol = '';
+            player2Symbol = '';
+            gameBoard = ['', '', '', '', '', '', '', '', ''];
+            gameActive = true;
+            firstMoveMade = false;
+            
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('x', 'o');
+            });
+            
+            player1SymbolElement.textContent = '?';
+            player2SymbolElement.textContent = '?';
+            player1SymbolElement.classList.remove('x', 'o');
+            player2SymbolElement.classList.remove('x', 'o');
+            
+            currentTurnElement.textContent = 'انقر على أي مربع لبدء اللعبة';
+            punishmentSection.style.display = 'none';
+            firstMoveMessage.style.display = 'block';
+        }
+        
+        // Change player names
+        function changePlayerNames() {
+            const newPlayer1Name = prompt('أدخل اسم اللاعب 1:', player1Name);
+            if (newPlayer1Name !== null && newPlayer1Name.trim() !== '') {
+                player1Name = newPlayer1Name.trim();
+            }
+            
+            const newPlayer2Name = prompt('أدخل اسم اللاعب 2:', player2Name);
+            if (newPlayer2Name !== null && newPlayer2Name.trim() !== '') {
+                player2Name = newPlayer2Name.trim();
+            }
+            
+            // Update display if game is in progress
+            if (firstMoveMade) {
+                const currentPlayerName = currentPlayer === player1Symbol ? player1Name : player2Name;
+                currentTurnElement.textContent = `دور ${currentPlayerName} (${currentPlayer})`;
+            }
+        }
+        
+        // Start the game when DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            initGame();
+        });
+    </script>
+</body>
+</html>
